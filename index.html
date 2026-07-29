@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Cabutan STEM Generasi Madani 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+        body { font-family: 'Inter', sans-serif; background: #f0f4f8; }
+        .glass { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <header class="max-w-6xl mx-auto mb-8 text-center">
+        <h1 class="text-4xl font-extrabold text-blue-900">Karnival STEM Generasi Madani 2026</h1>
+        <p class="text-blue-600 font-medium">Peringkat Daerah Sandakan | Sekolah Rendah</p>
+        <div id="clock" class="mt-2 text-sm font-mono text-gray-500"></div>
+    </header>
+
+    <main class="max-w-6xl mx-auto grid md:grid-cols-2 gap-8">
+        <section class="glass p-6 rounded-3xl shadow-xl border border-blue-100">
+            <h2 class="text-xl font-semibold mb-6 text-blue-800">Modul Cabutan</h2>
+            <div class="space-y-4">
+                <select id="eventSelect" class="w-full p-4 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none">
+                    <option value="">Pilih Jenis Acara</option>
+                    <option value="Bridge Building">Bridge Building (23 Sekolah)</option>
+                    <option value="Drone Challenge">Drone Challenge (9 Sekolah)</option>
+                    <option value="Robot Challenge Battle">Robot Challenge Battle (7 Sekolah)</option>
+                    <option value="STEM Talent Shows">STEM Talent Shows (15 Sekolah)</option>
+                    <option value="Water Rocket Challenge">Water Rocket Challenge (17 Sekolah)</option>
+                </select>
+
+                <select id="schoolSelect" class="w-full p-4 rounded-xl border border-gray-200 outline-none" disabled>
+                    <option value="">Pilih Nama Sekolah</option>
+                </select>
+
+                <button id="spinBtn" class="w-full bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-5 rounded-2xl font-bold text-lg shadow-lg hover:scale-[1.02] transition-all disabled:opacity-50">
+                    CABUT NOMBOR GILIRAN
+                </button>
+            </div>
+            <div id="resultDisplay" class="mt-8 p-6 bg-blue-50 rounded-2xl text-center text-6xl font-black text-blue-900 border-2 border-dashed border-blue-200">--</div>
+        </section>
+
+        <section class="glass p-6 rounded-3xl shadow-xl border border-blue-100">
+            <h2 class="text-xl font-semibold mb-6 text-blue-800">Analisis Penggiliran</h2>
+            <div class="overflow-y-auto max-h-[400px]">
+                <table class="w-full text-sm text-left">
+                    <thead class="sticky top-0 bg-white shadow-sm">
+                        <tr><th class="p-3">Acara</th><th class="p-3">Sekolah</th><th class="p-3">No</th></tr>
+                    </thead>
+                    <tbody id="analysisTable" class="divide-y divide-gray-100"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx45hSRNnrIvXfjhODSKW8RXfKaSx0D24RPATo1VeP4HjzYvXRnQ4Dbhbdy021lUUFYWw/exec";
+        
+        const eventSelect = document.getElementById('eventSelect');
+        const schoolSelect = document.getElementById('schoolSelect');
+        const spinBtn = document.getElementById('spinBtn');
+        const resultDisplay = document.getElementById('resultDisplay');
+
+        eventSelect.addEventListener('change', () => {
+            const event = eventSelect.value;
+            schoolSelect.innerHTML = '<option value="">Pilih Nama Sekolah</option>';
+            if(event) {
+                ["Sekolah A", "Sekolah B", "Sekolah C", "Sekolah D"].forEach(s => schoolSelect.innerHTML += `<option value="${s}">${s}</option>`);
+                schoolSelect.disabled = false;
+            } else { schoolSelect.disabled = true; }
+        });
+
+        async function saveToGoogleSheet(record) {
+            try {
+                await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(record)
+                });
+                loadFromGoogleSheet();
+            } catch (e) { console.error("Simpanan gagal:", e); }
+        }
+
+        async function loadFromGoogleSheet() {
+            try {
+                const response = await fetch(APPS_SCRIPT_URL);
+                const data = await response.json();
+                const table = document.getElementById('analysisTable');
+                table.innerHTML = data.map(r => `<tr><td class="p-3">${r.event}</td><td class="p-3">${r.school}</td><td class="p-3 font-bold text-blue-600">${r.queueNumber}</td></tr>`).join('');
+            } catch (e) { console.error("Muat data gagal:", e); }
+        }
+
+        spinBtn.addEventListener('click', () => {
+            if(!eventSelect.value || !schoolSelect.value) return;
+            const num = Math.floor(Math.random() * 99) + 1;
+            resultDisplay.innerText = num;
+            saveToGoogleSheet({
+                id: Date.now(),
+                event: eventSelect.value,
+                school: schoolSelect.value,
+                queueNumber: num,
+                timestamp: new Date().toLocaleString()
+            });
+        });
+
+        setInterval(() => document.getElementById('clock').innerText = new Date().toLocaleString(), 1000);
+        window.onload = loadFromGoogleSheet;
+    </script>
+</body>
+</html>
